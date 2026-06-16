@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭路由器安全自查助手（实时科普版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .header {
+            background: #2563eb;
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .progress-bar-wrap {
+            padding: 16px 24px;
+            background: #eff6ff;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #4b5563;
+        }
+        .progress-bg {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #2563eb;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .content {
+            padding: 30px 24px;
+            min-height: 420px;
+        }
+        .step-box {
+            display: none;
+        }
+        .step-box.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1e293b;
+        }
+        /* 题目通用基础科普 */
+        .security-tip {
+            background: #f0fdf4;
+            border-left: 4px solid #10b981;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #065f46;
+        }
+        /* 选中选项实时科普提示框 */
+        .real-time-tip {
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin: 10px 0 20px;
+            transition: all 0.3s ease;
+        }
+        .hidden {
+            display: none;
+        }
+        .tip-safe {
+            background: #dcfce7;
+            border-left: 4px solid #16a34a;
+            color: #166534;
+        }
+        .tip-warn {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            color: #92400e;
+        }
+        .tip-danger {
+            background: #fee2e2;
+            border-left: 4px solid #dc2626;
+            color: #991b1b;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .option-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-item:hover {
+            border-color: #2563eb;
+            background: #f8faff;
+        }
+        .option-item.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 28px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-next {
+            background: #2563eb;
+            color: white;
+        }
+        .btn-next:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .btn-reset {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        /* 结果页样式 */
+        .score-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+        }
+        .score-high { background: #dcfce7; color: #166534; }
+        .score-mid { background: #fef9c3; color: #854d0e; }
+        .score-low { background: #fee2e2; color: #991b1b; }
+        .score-num {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .risk-title {
+            font-size: 17px;
+            margin: 20px 0 12px;
+            font-weight: 600;
+        }
+        .risk-list {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .risk-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            color: #dc2626;
+        }
+        .risk-item:last-child {
+            border-bottom: none;
+        }
+        .suggest-box {
+            margin-top: 20px;
+            background: #eff6ff;
+            padding: 16px;
+            border-radius: 8px;
+        }
+        .suggest-item {
+            margin: 10px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        .suggest-item::before {
+            content: "•";
+            color: #2563eb;
+            position: absolute;
+            left: 0;
+        }
+        .footer {
+            text-align: center;
+            padding: 16px;
+            color: #64748b;
+            font-size: 13px;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>家庭路由器安全自查助手</h1>
+            <p>点击选项实时查看对应WiFi安全科普，完成问卷自动生成安全评分与整改建议</p>
+        </div>
+        <div class="progress-bar-wrap">
+            <div class="progress-text">
+                <span>自查进度</span>
+                <span id="progressText">0 / 10</span>
+            </div>
+            <div class="progress-bg">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+        <div class="content" id="mainContent"></div>
+        <div class="footer">
+            安全科普：家用路由器高危漏洞多来自弱密码、老旧加密、开启远程管理
+        </div>
+    </div>
+
+    <script>
+        // 题库：每个选项增加optTip(实时科普)、tipType(颜色标记)
+        const questionList = [
+            {
+                id: 1,
+                title: "1. 路由器管理后台登录密码状态",
+                tip: "安全知识：出厂默认密码（admin/admin、root/123456）极易被破解，黑客可直接控制路由器劫持流量、窃取支付信息。",
+                options: [
+                    {
+                        text: "仍使用路由器出厂默认密码",
+                        score: 0,
+                        risk: "管理后台弱密码，存在最高入侵风险",
+                        optTip: "⚠️ 高危风险！默认密码全网公开，任何人接入局域网即可登录后台篡改网络、监控所有上网设备。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "修改过，但密码仅6位纯数字",
+                        score: 3,
+                        risk: "密码长度不足，暴力破解门槛低",
+                        optTip: "⚠️ 中等隐患：6位纯数字仅百万种组合，工具几分钟就能暴力破解后台密码。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "密码≥12位，包含大小写+数字+特殊符号",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 安全规范：长混合字符密码几乎无法被爆破，能有效阻挡后台入侵攻击。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "2. WiFi无线网络加密模式设置",
+                tip: "安全知识：WEP加密已完全淘汰，几分钟即可破解；WPA2是最低安全标准，WPA3为当前家用最强加密，不要选择无加密开放WiFi。",
+                options: [
+                    {
+                        text: "WEP加密 / 无加密开放WiFi",
+                        score: 0,
+                        risk: "WiFi加密老旧，他人可轻松抓包窃取上网数据",
+                        optTip: "⚠️ 致命漏洞：WEP加密存在底层缺陷，黑客10分钟内就能破解WiFi密码；开放网络所有流量明文传输。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "WPA2-PSK（AES）加密",
+                        score: 7,
+                        risk: "",
+                        optTip: "⚠️ 基础安全：WPA2能满足日常使用，但存在KRACK漏洞，高隐私需求建议升级WPA3。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "WPA3-PSK 最新加密协议",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 最优加密：WPA3修复全部旧协议漏洞，暴力破解、流量抓包攻击全部失效。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "3. WiFi无线接入密码强度",
+                tip: "安全知识：8位以内纯数字/简单组合WiFi密码极易被字典爆破，建议至少10位混合字符，避免生日、手机号等简单密码。",
+                options: [
+                    {
+                        text: "8位以内纯数字/连续数字",
+                        score: 0,
+                        risk: "WiFi密码过弱，极易被邻居蹭网入侵内网",
+                        optTip: "⚠️ 高危！纯数字短密码在密码字典内，工具几秒就能跑出WiFi密码，陌生人可随意蹭网并访问内网设备。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "8-10位字母+数字组合",
+                        score: 4,
+                        risk: "",
+                        optTip: "⚠️ 一般安全：短字母数字组合仍有被爆破风险，不适合存放监控、电脑等隐私设备的家庭。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "≥12位大小写+数字+符号混合密码",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 高强度安全：混合长密码超出主流字典库破解范围，有效防止蹭网与内网入侵。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "4. 路由器WPS一键配对功能",
+                tip: "安全知识：WPS PIN码存在大量漏洞，黑客可短时间爆破PIN码绕过WiFi密码接入网络，无特殊需求务必永久关闭。",
+                options: [
+                    {
+                        text: "WPS功能保持开启",
+                        score: 0,
+                        risk: "WPS开启存在爆破漏洞，大幅降低WiFi安全等级",
+                        optTip: "⚠️ 高危漏洞：WPS PIN仅4位数字，黑客几分钟遍历全部组合，无需WiFi密码直接连上你的网络。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "已手动关闭WPS功能",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 安全操作：关闭WPS消除PIN爆破入口，只能通过正确WiFi密码接入无线网络。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title: "5. 路由器远程管理（外网访问后台）",
+                tip: "安全知识：开启远程管理后，全网都可尝试暴力破解你的路由器后台，家用环境无专业需求必须关闭。",
+                options: [
+                    {
+                        text: "已开启外网远程管理",
+                        score: 0,
+                        risk: "外网可攻击路由器后台，高危入侵入口",
+                        optTip: "⚠️ 极高风险！公网端口持续被扫描，黑客会24小时暴力破解后台，一旦攻破可劫持宽带、植入恶意DNS。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "仅局域网本地管理，远程功能关闭",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 家用标准配置：仅家中局域网能访问后台，隔绝外网所有扫描与爆破攻击。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 6,
+                title: "6. 路由器固件更新频率",
+                tip: "安全知识：厂商固件会持续修复高危安全漏洞，长期不更新会遗留可被黑客利用的后门，建议半年检查一次更新。",
+                options: [
+                    {
+                        text: "从未更新，使用出厂原始固件",
+                        score: 2,
+                        risk: "固件存在大量未修复安全漏洞",
+                        optTip: "⚠️ 隐患严重：老旧固件存在公开漏洞，黑客可利用漏洞无需密码直接接管路由器。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "一年以内更新过一次固件",
+                        score: 7,
+                        risk: "",
+                        optTip: "⚠️ 基础防护：大部分漏洞已修复，但长期不更新会积累新安全缺陷。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "每3-6个月主动检查并更新官方固件",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 完整防护：持续同步厂商安全补丁，封堵新曝光的网络漏洞。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 7,
+                title: "7. 是否独立开启访客WiFi网络",
+                tip: "安全知识：访客网络可隔离外来设备与家庭内网，访客无法访问你的电脑、监控、智能家居设备，保护内网隐私。",
+                options: [
+                    {
+                        text: "未开启访客网络，来客直接连主WiFi",
+                        score: 4,
+                        risk: "外来设备可访问家庭内网智能设备",
+                        optTip: "⚠️ 隐私隐患：客人手机若带病毒，接入主WiFi后可扫描并访问你家摄像头、电脑共享文件。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "已开启独立访客网络，内网隔离",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 内网隔离安全：访客网络与家庭设备完全隔离，外来设备无法触碰内网隐私设备。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 8,
+                title: "8. MAC地址过滤白名单功能",
+                tip: "安全知识：MAC过滤仅允许你家设备接入WiFi，即便WiFi密码泄露，陌生设备也无法连接，适合有老人小孩、监控的家庭。",
+                options: [
+                    {
+                        text: "未开启MAC地址过滤",
+                        score: 5,
+                        risk: "",
+                        optTip: "⚠️ 防护缺失：密码一旦泄露，任何人都能连接WiFi蹭网、扫描内网设备。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "已添加家用设备白名单，开启MAC过滤",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 双重防护：即使WiFi密码外泄，不在白名单的设备依旧无法接入无线网络。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 9,
+                title: "9. 路由器后台管理端口设置",
+                tip: "安全知识：默认80/8080端口是黑客扫描重点，修改自定义端口可减少自动化扫描攻击。",
+                options: [
+                    {
+                        text: "使用默认80/8080管理端口",
+                        score: 5,
+                        risk: "",
+                        optTip: "⚠️ 暴露风险：自动化扫描工具优先探测80、8080端口，后台更容易被爆破。",
+                        tipType: "warn"
+                    },
+                    {
+                        text: "修改为自定义非标准端口",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 隐藏防护：非常规端口能过滤绝大多数自动化扫描脚本，降低被攻击概率。",
+                        tipType: "safe"
+                    }
+                ]
+            },
+            {
+                id: 10,
+                title: "10. DNS防劫持防护设置",
+                tip: "安全知识：DNS劫持会把你访问的网站跳转到钓鱼广告页面，路由器内置DNS安全/阿里公共DNS/Cloudflare DNS可有效防护。",
+                options: [
+                    {
+                        text: "运营商默认DNS，无劫持防护",
+                        score: 3,
+                        risk: "存在DNS劫持风险，易跳转钓鱼网站",
+                        optTip: "⚠️ 劫持隐患：运营商DNS容易被劫持，访问银行、购物网站可能跳转到仿冒钓鱼页面窃取账号密码。",
+                        tipType: "danger"
+                    },
+                    {
+                        text: "设置安全公共DNS或开启路由器DNS防护",
+                        score: 10,
+                        risk: "",
+                        optTip: "✅ 防劫持防护：安全公共DNS自带污染拦截，有效屏蔽钓鱼、恶意网站跳转。",
+                        tipType: "safe"
+                    }
+                ]
+            }
+        ];
+
+        let currentStep = 0;
+        const answerRecord = [];
+        const totalStep = questionList.length;
+        const contentWrap = document.getElementById("mainContent");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+
+        // 初始化页面
+        function initPage() {
+            renderStep();
+            updateProgress();
+        }
+
+        // 更新进度条
+        function updateProgress() {
+            const percent = (currentStep / totalStep) * 100;
+            progressBar.style.width = percent + "%";
+            progressText.innerText = `${currentStep} / ${totalStep}`;
+        }
+
+        // 渲染单题页面
+        function renderStep() {
+            if (currentStep >= totalStep) {
+                renderResult();
+                return;
+            }
+            const q = questionList[currentStep];
+            let html = `
+                <div class="step-box active" id="step${q.id}">
+                    <h3 class="question-title">${q.title}</h3>
+                    <div class="security-tip">💡 基础科普：${q.tip}</div>
+                    <!-- 实时科普框，初始隐藏 -->
+                    <div class="real-time-tip hidden" id="realTipBox"></div>
+                    <div class="options-list">
+            `;
+            q.options.forEach((opt, idx) => {
+                const selected = answerRecord[currentStep] && answerRecord[currentStep].optIdx === idx ? "selected" : "";
+                html += `
+                    <div class="option-item ${selected}" data-index="${idx}" onclick="selectOption(${idx})">
+                        ${opt.text}
+                    </div>
+                `;
+            });
+            html += `
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-next" id="nextBtn" disabled>下一步</button>
+                        <button class="btn-reset" onclick="resetAll()">重新自查</button>
+                    </div>
+                </div>
+            `;
+            contentWrap.innerHTML = html;
+        }
+
+        // 选中选项，更新实时科普
+        window.selectOption = function(optIndex) {
+            const q = questionList[currentStep];
+            const selectedOpt = q.options[optIndex];
+            // 保存答案
+            answerRecord[currentStep] = {
+                optIdx: optIndex,
+                score: selectedOpt.score,
+                risk: selectedOpt.risk
+            };
+            // 更新选中样式
+            document.querySelectorAll(".option-item").forEach(item => {
+                item.classList.remove("selected");
+            });
+            document.querySelector(`.option-item[data-index="${optIndex}"]`).classList.add("selected");
+            // 更新实时科普框
+            const tipBox = document.getElementById("realTipBox");
+            tipBox.classList.remove("hidden", "tip-safe", "tip-warn", "tip-danger");
+            tipBox.classList.add(`tip-${selectedOpt.tipType}`);
+            tipBox.innerText = selectedOpt.optTip;
+            tipBox.classList.remove("hidden");
+            // 启用下一步
+            document.getElementById("nextBtn").disabled = false;
+            document.getElementById("nextBtn").onclick = goNext;
+        }
+
+        // 下一题
+        function goNext() {
+            currentStep++;
+            updateProgress();
+            renderStep();
+        }
+
+        // 渲染最终评分报告
+        function renderResult() {
+            let totalScore = 0;
+            const riskList = [];
+            answerRecord.forEach(item => {
+                totalScore += item.score;
+                if (item.risk) riskList.push(item.risk);
+            });
+            const fullScore = totalStep * 10;
+            const rate = Math.round(totalScore / fullScore * 100);
+            let scoreClass, levelDesc;
+            if (rate >= 80) {
+                scoreClass = "score-high";
+                levelDesc = "安全等级：优秀，你的路由器防护完善";
+            } else if (rate >= 50) {
+                scoreClass = "score-mid";
+                levelDesc = "安全等级：中等，存在部分安全隐患";
+            } else {
+                scoreClass = "score-low";
+                levelDesc = "安全等级：危险，路由器存在大量高危漏洞";
+            }
+            let suggestHtml = "";
+            if (riskList.length > 0) {
+                suggestHtml = `<div class="risk-title">📌 安全优化建议</div>`;
+                riskList.forEach(r => {
+                    suggestHtml += `<div class="suggest-item">${r}</div>`;
+                })
+            } else {
+                suggestHtml = `<div class="suggest-item">当前所有路由器配置均符合安全标准，无需额外调整，定期更新固件即可。</div>`;
+            }
+            const html = `
+                <div class="step-box active">
+                    <div class="score-card ${scoreClass}">
+                        <div>综合安全得分</div>
+                        <div class="score-num">${totalScore} / ${fullScore}</div>
+                        <div>${levelDesc}（综合安全率 ${rate}%）</div>
+                    </div>
+                    ${riskList.length > 0 ? `
+                    <div class="risk-title">⚠️ 检测到${riskList.length}项安全风险</div>
+                    <div class="risk-list">
+                        ${riskList.map(r => `<div class="risk-item">${r}</div>`).join("")}
+                    </div>
+                    ` : ""}
+                    <div class="suggest-box">
+                        ${suggestHtml}
+                    </div>
+                    <div class="btn-group" style="margin-top:30px;">
+                        <button class="btn-reset" onclick="resetAll()">重新自查检测</button>
+                    </div>
+                </div>
+            `;
+            contentWrap.innerHTML = html;
+        }
+
+        // 重置全部问卷
+        window.resetAll = function() {
+            currentStep = 0;
+            answerRecord.length = 0;
+            updateProgress();
+            renderStep();
+        }
+
+        window.onload = initPage;
+    </script>
+</body>
+</html>
